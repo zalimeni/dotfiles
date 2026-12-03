@@ -49,7 +49,7 @@ Review every subagent report before declaring work done; re-brief with correctio
 - **Testing**: Vitest
 
 ## Practices
-- **Changes**: Context-dependent scope (minimal for bugs/urgent, broader for features)
+- **Changes**: Scope follows the request: a bug fix stays minimal; a feature can span all the files it needs. Inside that scope, follow karpathy-guidelines §3: do not refactor or restyle adjacent code unless the user asks.
 - **Commits**: Conventional Commits format. Always follow the 50/72 rule:
   - Subject line: 50 characters or fewer, including the Conventional Commits prefix. Use the imperative mood. Do not end with a period.
   - Blank line between the subject and the body. Without it, tools such as `git log --oneline` and `git rebase` can misread the message.
