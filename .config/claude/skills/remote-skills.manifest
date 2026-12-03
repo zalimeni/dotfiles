@@ -11,3 +11,4 @@
 # To add a new marketplace skill, append a line here and re-run install.sh.
 
 caveman  JuliusBrussee/caveman  skills/caveman
+karpathy-guidelines  multica-ai/andrej-karpathy-skills  skills/karpathy-guidelines
