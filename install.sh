@@ -243,6 +243,13 @@ install_git() {
     ok "set include.path -> $DOTFILES_DIR/git/.gitconfig"
   fi
 
+  # macOS only: use SSH for GitHub. Cloud sandboxes have no ssh binary
+  # and push over HTTPS through a proxy, so this rule breaks them there.
+  if [ "$PLATFORM" = "Darwin" ]; then
+    git config --global url."git@github.com:".insteadOf "https://github.com/"
+    ok "set GitHub https -> ssh rewrite"
+  fi
+
   # git helpers
   if [ -f "$DOTFILES_DIR/git/.githelpers" ]; then
     git config --global alias.lg "!source $DOTFILES_DIR/git/.githelpers && pretty_git_log"
