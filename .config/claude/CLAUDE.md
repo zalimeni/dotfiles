@@ -8,6 +8,18 @@
 - Write docs and other permanent prose according to [ASD-STE100](https://www.asd-ste100.org/) standards.
 - Use American English spelling only, everywhere: responses, code, comments, commits, PRs, docs and tickets. Never use UK spellings (e.g. "behavior" not "behaviour", "normalize" not "normalise", "color" not "colour", "canceled" not "cancelled", "defense" not "defence").
 
+## Code References (MANDATORY)
+
+ALWAYS link every mention of code. No exceptions. The user must be able to click each reference to open it locally or in a browser.
+
+- Applies to every output: chat replies, subagent reports, PR descriptions, review comments, commit bodies, tickets and docs.
+- A "code mention" is any file path, function, class, symbol, config key or line range in a repository. Never write one as plain text without a link.
+- Use the `path:line` form as the link text, so the reader can also open it locally. Link the text to a remote permalink. Example: [`src/auth.ts:42-58`](https://github.com/OWNER/REPO/blob/FULL_SHA/src/auth.ts#L42-L58).
+- Pin each link to a full commit SHA. Never link to a branch name such as `main`: branch links break when the code moves. Get the SHA with `git rev-parse HEAD`.
+- Make sure the SHA exists on the remote. If the code is only local (uncommitted or unpushed), use the clickable local form `src/auth.ts:42` and replace it with a permalink after you push.
+- Link to specific lines (`#L42` or `#L42-L58`) by default. Link to the whole file (still pinned to a SHA, no line anchor) only when the discussion is about the file as a whole, not about specific code in it.
+- Before you send a response, check it: every code mention must have a link.
+
 ## Orchestrator Mode (cost policy)
 
 The main conversation runs on an expensive model. Its role is **orchestrator/architect only**: decompose tasks, plan, write detailed briefs for subagents, review their reports, and verify the overall result. Do not run exploratory searches, bulk file reads, or edit loops in the main conversation — those token-heavy loops belong in cheaper subagent contexts.
