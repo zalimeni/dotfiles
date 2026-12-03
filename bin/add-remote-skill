@@ -51,8 +51,16 @@ done
 
 info "probing $REPO for SKILL.md"
 
+# Shallow git clone instead of the GitHub REST API: the Claude Code cloud
+# sandbox proxy blocks the API for repos not attached to the session.
+CLONE_DIR="$(mktemp -d)"
+trap 'rm -rf "$CLONE_DIR"' EXIT
+git clone --quiet --depth 1 "https://github.com/$REPO.git" "$CLONE_DIR" 2>/dev/null \
+  || fail "failed to clone $REPO"
+
 # Common locations, in preference order
 CANDIDATE_PATHS=(
+  ${SKILL_NAME:+"skills/$SKILL_NAME"}
   "skills/${REPO##*/}"
   "skills"
   "skill"
@@ -61,10 +69,7 @@ CANDIDATE_PATHS=(
 
 SKILL_PATH=""
 for cpath in "${CANDIDATE_PATHS[@]}"; do
-  api_url="https://api.github.com/repos/$REPO/contents/$cpath?ref=main"
-  response="$(curl -fsSL "$api_url" 2>/dev/null)" || continue
-
-  if echo "$response" | grep -q '"name": "SKILL.md"'; then
+  if [ -f "$CLONE_DIR/$cpath/SKILL.md" ]; then
     SKILL_PATH="$cpath"
     break
   fi
@@ -96,32 +101,13 @@ ok "added to manifest: $SKILL_NAME  $REPO  $SKILL_PATH"
 # --- optional immediate download --------------------------------------------
 
 if $DO_INSTALL; then
-  info "downloading skill '$SKILL_NAME'"
-  # Source the installer functions and run the download
-  (
-    source "$DOTFILES_DIR/install.sh" 2>/dev/null || true
-    # Re-export DOTFILES_DIR since sourcing install.sh runs main
-  ) 2>/dev/null || true
-
-  # Inline download (same logic as install_remote_skills but for one skill)
+  info "installing skill '$SKILL_NAME'"
   dest="$HOME/.claude/skills/$SKILL_NAME"
-  api_url="https://api.github.com/repos/$REPO/contents/$SKILL_PATH?ref=main"
-  file_list="$(curl -fsSL "$api_url" 2>/dev/null)" || fail "failed to fetch file list"
-
+  [ -L "$dest" ] && rm "$dest"
   mkdir -p "$dest"
-
-  names="$(echo "$file_list" | grep '"name"' | sed 's/.*"name": *"\([^"]*\)".*/\1/')"
-  urls="$(echo "$file_list" | grep '"download_url"' | sed 's/.*"download_url": *"\([^"]*\)".*/\1/')"
-
-  paste <(echo "$names") <(echo "$urls") | while IFS=$'\t' read -r fname furl; do
-    [ -z "$fname" ] && continue
-    curl -fsSL "$furl" -o "$dest/$fname" 2>/dev/null || {
-      warn "failed to download $fname"
-      continue
-    }
-  done
-
-  ok "downloaded skill '$SKILL_NAME' to $dest"
+  rm -rf "$CLONE_DIR/.git"
+  cp -R "$CLONE_DIR/$SKILL_PATH/." "$dest/"
+  ok "installed skill '$SKILL_NAME' to $dest"
 fi
 
 echo ""

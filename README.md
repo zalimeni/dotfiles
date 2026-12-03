@@ -50,10 +50,19 @@ The installer manages subtle config, frontmatter, and other differences between 
 
 ### Sandbox setup
 
-In the Claude Environments UI, set:
+Use a personal cloud environment (shared organization environments cannot run your setup script). In its settings, set:
 
-- **Setup command**: `git clone https://github.com/zalimeni/dotfiles.git ~/dotfiles && ~/dotfiles/install.sh`
+- **Setup script**:
+
+  ```sh
+  [ -d ~/dotfiles ] || git clone --depth 1 https://github.com/zalimeni/dotfiles.git ~/dotfiles
+  ~/dotfiles/install.sh || true
+  ```
+
+  `|| true` keeps a failed download from blocking session start.
 - **Environment variables**: `CONTEXT7_KEY`, plus any secrets from `system/.private_env`
+
+Remote skills (`.config/claude/skills/remote-skills.manifest`) download with a shallow `git clone`, not the GitHub REST API. The cloud sandbox proxy blocks the API for repositories that are not attached to the session.
 
 Use `tmux-agent-worktree` for new delegated agent worktrees; harness selection comes
 from `AGENT_HARNESS` instead of a Claude-specific launcher name.

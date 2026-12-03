@@ -117,34 +117,24 @@ install_remote_skills() {
 
     local dest="$HOME/.claude/skills/$skill_name"
 
-    # Download SKILL.md (and any sibling files) from the GitHub repo.
-    # We use the GitHub API to list directory contents, then curl each file.
-    local api_url="https://api.github.com/repos/$repo/contents/$repo_path?ref=main"
-    local file_list
-    file_list="$(curl -fsSL "$api_url" 2>/dev/null)" || {
-      warn "failed to fetch file list for skill '$skill_name' from $repo"
+    # Shallow git clone instead of the GitHub REST API: the Claude Code
+    # cloud sandbox proxy blocks the API for repos not attached to the
+    # session, but allows git over https. This also avoids API rate limits.
+    local tmp
+    tmp="$(mktemp -d)"
+    if ! git clone --quiet --depth 1 "https://github.com/$repo.git" "$tmp" 2>/dev/null \
+      || [ ! -f "$tmp/$repo_path/SKILL.md" ]; then
+      warn "failed to fetch skill '$skill_name' from $repo/$repo_path"
+      rm -rf "$tmp"
       continue
-    }
+    fi
+    rm -rf "$tmp/.git"
 
     # Remove stale symlink (e.g. from previous install that symlinked into repo)
     [ -L "$dest" ] && rm "$dest"
     mkdir -p "$dest"
-
-    # Parse JSON array — each element has "name" and "download_url".
-    # Use grep+sed to avoid a hard jq dependency (jq may not exist on
-    # sandbox Linux images).
-    local names urls
-    names="$(echo "$file_list" | grep '"name"' | sed 's/.*"name": *"\([^"]*\)".*/\1/')"
-    urls="$(echo "$file_list" | grep '"download_url"' | sed 's/.*"download_url": *"\([^"]*\)".*/\1/')"
-
-    # Walk both lists in lockstep
-    paste <(echo "$names") <(echo "$urls") | while IFS=$'\t' read -r fname furl; do
-      [ -z "$fname" ] && continue
-      curl -fsSL "$furl" -o "$dest/$fname" 2>/dev/null || {
-        warn "failed to download $fname for skill '$skill_name'"
-        continue
-      }
-    done
+    cp -R "$tmp/$repo_path/." "$dest/"
+    rm -rf "$tmp"
 
     ok "downloaded skill '$skill_name' from $repo"
   done < "$manifest"
